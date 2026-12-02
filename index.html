@@ -33,23 +33,23 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 #next .soon{color:var(--warn);font-weight:700}
 #done{margin-top:5vh;font-size:min(3vw,6vh);color:var(--faint)}
 
-/* ---------- 考試中 ---------- */
-#exam{display:none;flex-direction:column;align-items:center;text-align:center;width:100%}
-body.is-exam #normal{display:none}
+/* ---------- 考試中：同一個大時鐘，上方標科目與考試時間，下方倒數條 ---------- */
+#exam{display:none;flex-direction:column;align-items:center;margin-bottom:3vh}
 body.is-exam #exam{display:flex}
-#eTag{font-size:min(2.6vw,5vh);color:var(--sub);letter-spacing:.3em}
-#eSubject{font-size:min(10.5vw,20vh);font-weight:800;line-height:1.1;margin:.5vh 0 0}
-#eRange{font-size:min(3.8vw,7.5vh);color:var(--sub);margin-top:.6vh}
+body.is-exam #clock{font-size:min(15vw,34vh)}
+body.is-exam #date{font-size:min(3.2vw,6vh);margin-top:1.2vh}
+#eSubject{font-size:min(7vw,14vh);font-weight:800;line-height:1.15;white-space:nowrap}
+#eTag{font-size:.42em;font-weight:500;color:var(--sub);margin-right:.5em;vertical-align:.25em}
+#eRange{font-size:min(3vw,6vh);color:var(--sub);margin-top:.4vh}
 #eRange b{color:var(--fg);font-weight:600}
-.cards{display:flex;gap:3vw;margin-top:4vh;width:min(92vw,170vh);justify-content:center}
-.card{flex:1;background:var(--card);border:2px solid var(--line);border-radius:3vh;padding:2.4vh 2vw 2.8vh;transition:border-color .3s,background .3s}
-.card .lab{font-size:min(2.3vw,4.5vh);color:var(--sub)}
-.card .val{font-size:min(10.5vw,21vh);font-weight:600;line-height:1.05}
-#eRemainCard.warn{border-color:var(--warn)} #eRemainCard.warn .val{color:var(--warn)}
-#eRemainCard.danger{border-color:var(--danger)} #eRemainCard.danger .val{color:var(--danger)}
-.bar{width:min(92vw,170vh);height:1.4vh;background:var(--line);border-radius:99px;margin-top:3.5vh;overflow:hidden}
+#eBarWrap{display:none;align-items:center;gap:1.4vw;width:min(80vw,150vh);margin-top:4vh}
+body.is-exam #eBarWrap{display:flex}
+.bar{flex:1;height:1.3vh;background:var(--line);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width 1s linear}
-#eRemainCard.warn ~ .bar i{background:var(--warn)}
+#eRemain{font-size:min(2.4vw,4.6vh);color:var(--sub);white-space:nowrap}
+#eBarWrap.warn .bar i{background:var(--warn)} #eBarWrap.warn #eRemain{color:var(--warn);font-weight:700}
+#eBarWrap.danger .bar i{background:var(--danger)} #eBarWrap.danger #eRemain{color:var(--danger);font-weight:700}
+body.is-exam #next,body.is-exam #done,body.is-exam #plan{display:none!important}
 
 /* ---------- 今日考程（只在考試日出現） ---------- */
 #plan{position:fixed;left:0;right:0;bottom:6.2vh;display:none;justify-content:center;gap:1vw;flex-wrap:wrap;padding:0 3vw}
@@ -105,22 +105,16 @@ body.demo .demo-tag{display:block}
 </div>
 
 <main>
-  <section id="normal">
+  <section id="normal" aria-live="polite">
+    <div id="exam">
+      <div id="eSubject"><span id="eTag"></span><span id="eSubjectT">—</span></div>
+      <div id="eRange">考試時間 <b class="num" id="eRangeT">--:-- – --:--</b></div>
+    </div>
     <div id="clock" class="num">--:--<span class="sec">:--</span></div>
     <div id="date">&nbsp;</div>
+    <div id="eBarWrap"><div class="bar"><i id="eBar"></i></div><div id="eRemain" class="num"></div></div>
     <div id="next" hidden></div>
     <div id="done" hidden>今天的考試都結束了，辛苦了！</div>
-  </section>
-
-  <section id="exam" aria-live="polite">
-    <div id="eTag">考試中</div>
-    <div id="eSubject">—</div>
-    <div id="eRange">考試時間 <b class="num" id="eRangeT">--:-- – --:--</b></div>
-    <div class="cards">
-      <div class="card"><div class="lab">現在時間</div><div class="val num" id="eNow">--:--:--</div></div>
-      <div class="card" id="eRemainCard"><div class="lab">剩餘時間</div><div class="val num" id="eRemain">--:--</div></div>
-    </div>
-    <div class="bar"><i id="eBar"></i></div>
   </section>
 </main>
 
@@ -186,24 +180,23 @@ function tick(){
   document.body.classList.toggle("has-exams", list.length > 0);
   document.body.classList.toggle("is-exam", !!cur);
 
+  $("clock").innerHTML = `${hhmm}<span class="sec">:${ss}</span>`;
+  $("date").textContent = `${t.y}年${t.m}月${t.d}日　星期${WEEK[t.w]}`;
   if (cur){
     const st = toSec(cur.start), en = toSec(cur.end), left = en - sod;
-    $("eNow").textContent = `${hhmm}:${ss}`;
-    $("eRemain").textContent = fmtDur(left);
+    $("eRemain").textContent = "剩 " + fmtDur(left);
     $("eBar").style.width = Math.min(100, (sod - st) / (en - st) * 100).toFixed(2) + "%";
-    const c = $("eRemainCard"); c.classList.toggle("danger", left <= 60); c.classList.toggle("warn", left > 60 && left <= 300);
+    const w = $("eBarWrap"); w.classList.toggle("danger", left <= 60); w.classList.toggle("warn", left > 60 && left <= 300);
     const key = cur.period + cur.subject + cur.start;
     if (key !== lastKey){
-      $("eTag").textContent = (GRADE ? BZ.GRADES[GRADE] + "・" : "") + (cur.period ? cur.period + "・" : "") + "考試中";
-      $("eSubject").textContent = cur.subject;
+      $("eTag").textContent = cur.period || "";
+      $("eSubjectT").textContent = cur.subject;
       $("eRangeT").textContent = `${cur.start} – ${cur.end}`;
       fitSubject();
       lastKey = key;
     }
   } else {
     lastKey = "";
-    $("clock").innerHTML = `${hhmm}<span class="sec">:${ss}</span>`;
-    $("date").textContent = `${t.y}年${t.m}月${t.d}日　星期${WEEK[t.w]}`;
     const nx = $("next"), dn = $("done");
     if (next){
       const wait = toSec(next.start) - sod;
