@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考試時鐘後台</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.png">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#17191c;--sub:#5f6670;--line:#dfe2e7;--accent:#1f5fbf;--accent-ink:#fff;--danger:#c62828;--ok:#2e7d32;--warn:#a86400}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1115;--card:#171a20;--fg:#eceef1;--sub:#a3a9b3;--line:#2b3038;--accent:#6ea8ff;--accent-ink:#0b1220;--danger:#ff7676;--ok:#7bd88f;--warn:#ffb74d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.banner{display:block;width:100%;height:auto;border-radius:14px}
+header.top{display:flex;align-items:center;gap:12px;margin:16px 0 8px}
+header.top img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+header.top h1{font-size:22px;margin:0;line-height:1.2}
+header.top small{color:var(--sub)}
+header.top a{margin-left:auto;color:var(--accent);text-decoration:none;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.card h2{font-size:18px;margin:0 0 12px}
+label{font-size:14px;color:var(--sub)}
+input,button,select{font:inherit}
+input[type=password],input[type=text],input[type=date],input[type=time]{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);min-width:0}
+button{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{margin-top:10px;font-size:15px;min-height:1.4em}
+.msg.err{color:var(--danger)} .msg.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th{text-align:left;font-size:13px;color:var(--sub);font-weight:500;padding:4px 6px}
+td{padding:4px 6px;vertical-align:middle}
+td input{width:100%}
+td.x{width:44px} td.x button{padding:6px 10px}
+.empty{color:var(--sub);padding:14px 0}
+.upcoming{display:flex;flex-direction:column;gap:6px}
+.upcoming button{text-align:left;display:flex;justify-content:space-between;gap:12px}
+.upcoming button.sel{border-color:var(--accent)}
+.upcoming .sub{color:var(--sub);font-size:14px}
+.notice{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.hint{color:var(--sub);font-size:14px;margin:8px 0 0}
+footer{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:14px;margin:26px 0 10px}
+footer img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+@media (max-width:620px){
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+  td{padding:0} td.x{width:auto;grid-column:2;justify-self:end}
+  td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--sub)}
+}
+</style>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <img class="banner" src="assets/banner.jpg" alt="軟Q的阿光" width="1672" height="371">
+  <header class="top">
+    <img src="assets/avatar.jpg" alt="">
+    <div><h1>北政國中考試時鐘・老師後台</h1><small>by 軟Q的阿光</small></div>
+    <a href="./">回到時鐘 →</a>
+  </header>
+
+  <div class="card notice" id="setup" hidden>
+    <h2>還沒連上考程資料庫</h2>
+    <p style="margin:0">時鐘網站已經可以用，但要先把 Google 試算表接上，老師輸入的考程才會同步到各班大屏。設定方式寫在網站資料夾的 README 裡；設定好前，可以先看 <a href="./?demo=1">示範畫面</a>。</p>
+  </div>
+
+  <div class="card" id="loginCard">
+    <h2>登入</h2>
+    <form class="row" id="loginForm">
+      <input type="password" id="pw" placeholder="後台密碼" autocomplete="current-password" required>
+      <button class="primary" id="loginBtn">登入</button>
+    </form>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div id="editor" hidden>
+    <div class="card">
+      <h2>編輯某一天的考程</h2>
+      <div class="row">
+        <label for="day">日期</label>
+        <input type="date" id="day">
+        <span id="dayName" class="hint" style="margin:0"></span>
+      </div>
+      <table>
+        <thead><tr><th style="width:18%">節次</th><th>科目</th><th style="width:20%">開始</th><th style="width:20%">結束</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="noRows">這一天沒有考試，按「新增一節」開始輸入。</div>
+      <div class="row" style="margin-top:10px">
+        <button id="addBtn" type="button">＋ 新增一節</button>
+        <button id="copyBtn" type="button" title="把最近一次考試的節次與時間帶進來，只要再填科目">沿用上次的時間表</button>
+        <span style="flex:1"></span>
+        <button class="danger" id="clearBtn" type="button">清空這一天</button>
+        <button class="primary" id="saveBtn" type="button">儲存</button>
+      </div>
+      <div class="msg" id="saveMsg"></div>
+      <p class="hint">儲存後，各班大屏最慢 3～4 分鐘內會更新。科目可以寫「數學」，也可以寫「數學（含答案卡）」。</p>
+    </div>
+
+    <div class="card">
+      <h2>已排定的考試</h2>
+      <div class="upcoming" id="upcoming"></div>
+    </div>
+  </div>
+
+  <footer><img src="assets/avatar.jpg" alt=""><span>軟Q的阿光 製作<span id="views" hidden>・已經有 <b id="viewsN">0</b> 次瀏覽</span></span></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const WEEK = "日一二三四五六";
+let password = sessionStorage.getItem("bz-pw") || "";
+let all = [];          // 全部考程
+let dirty = false;
+
+if (!BZ.API) $("setup").hidden = false;
+
+function setMsg(el, text, cls){ el.textContent = text; el.className = "msg " + (cls || ""); }
+function weekday(ds){ const [y,m,d] = ds.split("-").map(Number); return WEEK[new Date(Date.UTC(y, m-1, d)).getUTCDay()]; }
+
+/* ---------- 登入 ---------- */
+async function tryLogin(pw){
+  $("loginBtn").disabled = true; setMsg($("loginMsg"), "確認中…");
+  try {
+    await BZ.post({ action:"check", password: pw });
+    password = pw; sessionStorage.setItem("bz-pw", pw);
+    $("loginCard").hidden = true; $("editor").hidden = false;
+    await reload();
+  } catch(e){
+    sessionStorage.removeItem("bz-pw");
+    setMsg($("loginMsg"), e.message, "err");
+  } finally { $("loginBtn").disabled = false; }
+}
+$("loginForm").onsubmit = e => { e.preventDefault(); tryLogin($("pw").value); };
+if (password && BZ.API) tryLogin(password);
+
+/* ---------- 資料 ---------- */
+async function reload(){
+  const r = await BZ.loadExams();
+  all = r.exams;
+  if (!r.ok) setMsg($("saveMsg"), "讀取考程失敗：" + (r.error || ""), "err");
+  showDay($("day").value || BZ.todayStr());
+  renderUpcoming();
+}
+
+function rowHtml(e){
+  const v = s => String(s || "").replace(/"/g, "&quot;");
+  return `<tr>
+    <td data-l="節次"><input type="text" class="p" value="${v(e.period)}" placeholder="第一節" maxlength="20"></td>
+    <td data-l="科目"><input type="text" class="s" value="${v(e.subject)}" placeholder="例：數學" maxlength="30"></td>
+    <td data-l="開始"><input type="time" class="a" value="${v(e.start)}"></td>
+    <td data-l="結束"><input type="time" class="b" value="${v(e.end)}"></td>
+    <td class="x"><button type="button" class="danger" title="刪除這一節">✕</button></td></tr>`;
+}
+function setRows(list){
+  $("rows").innerHTML = list.map(rowHtml).join("");
+  $("noRows").hidden = list.length > 0;
+}
+function readRows(){
+  return [...$("rows").querySelectorAll("tr")].map(tr => ({
+    period: tr.querySelector(".p").value.trim(), subject: tr.querySelector(".s").value.trim(),
+    start: tr.querySelector(".a").value, end: tr.querySelector(".b").value
+  }));
+}
+function showDay(ds){
+  $("day").value = ds;
+  $("dayName").textContent = "星期" + weekday(ds) + (ds === BZ.todayStr() ? "（今天）" : "");
+  setRows(all.filter(e => e.date === ds));
+  dirty = false; setMsg($("saveMsg"), "");
+  renderUpcoming();
+}
+
+const CN = "一二三四五六七八九十";
+$("addBtn").onclick = () => {
+  const cur = readRows(), last = cur[cur.length - 1];
+  let start = "08:30", end = "09:15";
+  if (last && last.start && last.end){
+    const len = BZ.toSec(last.end) - BZ.toSec(last.start), s = BZ.toSec(last.end) + 600;
+    const f = x => `${BZ.pad(Math.floor(x/3600) % 24)}:${BZ.pad(Math.floor(x/60) % 60)}`;
+    start = f(s); end = f(s + len);
+  }
+  cur.push({ period: "第" + (CN[cur.length] || cur.length + 1) + "節", subject:"", start, end });
+  setRows(cur); dirty = true;
+  $("rows").querySelector("tr:last-child .s").focus();
+};
+$("copyBtn").onclick = () => {
+  const ds = $("day").value;
+  const dates = [...new Set(all.map(e => e.date).filter(d => d !== ds))].sort();
+  const src = dates.filter(d => d < ds).pop() || dates[0];
+  if (!src){ setMsg($("saveMsg"), "目前還沒有其他天的考程可以沿用。", "err"); return; }
+  setRows(all.filter(e => e.date === src).map(e => ({ ...e, subject:"" })));
+  dirty = true; setMsg($("saveMsg"), `已帶入 ${src} 的節次與時間，請填上科目後按「儲存」。`);
+};
+$("rows").addEventListener("click", e => {
+  if (e.target.closest("td.x button")){ e.target.closest("tr").remove(); $("noRows").hidden = !!$("rows").children.length; dirty = true; }
+});
+$("rows").addEventListener("input", () => dirty = true);
+$("day").addEventListener("change", () => {
+  if (dirty && !confirm("這一天還沒儲存，確定要換日期嗎？")) return;
+  showDay($("day").value || BZ.todayStr());
+});
+addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+async function save(list){
+  const ds = $("day").value;
+  if (!ds){ setMsg($("saveMsg"), "請先選日期。", "err"); return; }
+  for (const [i, r] of list.entries()){
+    const n = `第 ${i+1} 列`;
+    if (!r.subject) return setMsg($("saveMsg"), `${n}：請填科目。`, "err");
+    if (!r.start || !r.end) return setMsg($("saveMsg"), `${n}：請填開始與結束時間。`, "err");
+    if (BZ.toSec(r.start) >= BZ.toSec(r.end)) return setMsg($("saveMsg"), `${n}：結束時間要晚於開始時間。`, "err");
+  }
+  const sorted = [...list].sort((a,b) => BZ.toSec(a.start) - BZ.toSec(b.start));
+  for (let i = 1; i < sorted.length; i++){
+    if (BZ.toSec(sorted[i].start) < BZ.toSec(sorted[i-1].end))
+      return setMsg($("saveMsg"), `「${sorted[i-1].subject}」和「${sorted[i].subject}」的時間重疊了。`, "err");
+  }
+  $("saveBtn").disabled = $("clearBtn").disabled = true; setMsg($("saveMsg"), "儲存中…");
+  try {
+    const r = await BZ.post({ action:"save", password, date: ds, exams: sorted });
+    all = BZ.normalize(r.exams);
+    BZ.store("bz-clock-exams", JSON.stringify(all));
+    showDay(ds);
+    setMsg($("saveMsg"), list.length ? `已儲存 ${ds} 的 ${list.length} 節考試 ✓` : `已清空 ${ds} 的考程 ✓`, "ok");
+  } catch(e){
+    if (e.message === "密碼錯誤"){ sessionStorage.removeItem("bz-pw"); }
+    setMsg($("saveMsg"), "沒有存成功：" + e.message, "err");
+  } finally { $("saveBtn").disabled = $("clearBtn").disabled = false; }
+}
+$("saveBtn").onclick = () => save(readRows());
+$("clearBtn").onclick = () => { if (confirm(`確定清空 ${$("day").value} 的所有考試？`)) save([]); };
+
+function renderUpcoming(){
+  const today = BZ.todayStr(), sel = $("day").value;
+  const by = {};
+  all.filter(e => e.date >= today).forEach(e => (by[e.date] = by[e.date] || []).push(e));
+  const dates = Object.keys(by).sort();
+  $("upcoming").innerHTML = dates.length ? dates.map(d =>
+    `<button type="button" data-d="${d}" class="${d === sel ? "sel" : ""}"><span><b>${d}</b>（${weekday(d)}）${d === today ? "・今天" : ""}</span>
+      <span class="sub">${by[d].map(e => e.subject).join("、")}</span></button>`).join("")
+    : `<div class="empty">今天以後還沒有排考試。</div>`;
+}
+$("upcoming").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]"); if (!b) return;
+  if (dirty && !confirm("這一天還沒儲存，確定要換日期嗎？")) return;
+  showDay(b.dataset.d); scrollTo({ top: 0, behavior: "smooth" });
+});
+
+$("day").value = BZ.todayStr();
+BZ.countViews(n => { $("viewsN").textContent = Number(n).toLocaleString("zh-TW"); $("views").hidden = false; });
+</script>
+</body>
+</html>
