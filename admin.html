@@ -166,7 +166,7 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:8px 16px 32px}
   <div class="panel">
     <form class="login" id="loginForm" autocomplete="on">
       <h1>老師登入</h1>
-      <p class="lead">輸入後台密碼，就能新增或修改各天的考程。</p>
+      <p class="lead">輸入你們年級的後台密碼，就能新增或修改該年級的考程。</p>
       <label for="pw">後台密碼</label>
       <div class="pwbox">
         <input type="password" id="pw" autocomplete="current-password" required>
@@ -185,8 +185,8 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:8px 16px 32px}
   <header class="board topbar">
     <div class="in">
       <div class="row1">
-        <div class="brand"><span class="mark"><svg><use href="#clockIcon"/></svg></span><div><b>北政國中</b><small>考試時鐘・老師後台</small></div></div>
-        <div class="acts"><a href="./" target="_blank" rel="noopener">查看時鐘</a><button type="button" id="logout">登出</button></div>
+        <div class="brand"><span class="mark"><svg><use href="#clockIcon"/></svg></span><div><b>北政國中</b><small id="appSub">考試時鐘・老師後台</small></div></div>
+        <div class="acts"><a href="./" id="viewClock" target="_blank" rel="noopener">查看時鐘</a><button type="button" id="logout">登出</button></div>
       </div>
       <div class="row2">
         <div class="t num js-t">--:--</div>
@@ -198,7 +198,7 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:8px 16px 32px}
 
   <main>
     <section class="card">
-      <h2>編輯考程</h2>
+      <h2 id="editTitle">編輯考程</h2>
       <p class="lead">選一天，填上每一節的科目與時間，按「儲存」後各班大屏會自動更新。</p>
       <div class="dayline">
         <input type="date" id="day" aria-label="日期">
@@ -232,6 +232,8 @@ const $ = id => document.getElementById(id);
 const WEEK = "日一二三四五六";
 const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 let password = sessionStorage.getItem("bz-pw") || "";
+let GRADE = "";        // 登入後由密碼決定：7、8、9
+const mine = () => all.filter(e => e.grade === GRADE);
 let all = [];          // 全部考程
 let dirty = false;
 
@@ -245,8 +247,14 @@ function showApp(on){ $("auth").hidden = on; $("app").hidden = !on; scrollTo(0, 
 async function tryLogin(pw){
   $("loginBtn").disabled = true; setMsg($("loginMsg"), "確認中…");
   try {
-    await BZ.post({ action:"check", password: pw });
+    const r = await BZ.post({ action:"check", password: pw });
+    if (!BZ.GRADES[r.grade]) throw new Error("試算表的 Apps Script 還是舊版，請更新部署後再試。");
     password = pw; sessionStorage.setItem("bz-pw", pw);
+    GRADE = r.grade;
+    const gn = BZ.GRADES[GRADE];
+    $("appSub").textContent = "考試時鐘・" + gn + "後台";
+    $("editTitle").textContent = "編輯" + gn + "考程";
+    $("viewClock").href = "./?g=" + GRADE;
     setMsg($("loginMsg"), "");
     showApp(true);
     await reload();
@@ -259,7 +267,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); tryLogin($("pw").value); };
 $("eye").onclick = () => { const p = $("pw"), show = p.type === "password"; p.type = show ? "text" : "password"; $("eye").textContent = show ? "隱藏" : "顯示"; };
 $("logout").onclick = () => {
   if (dirty && !confirm("還有沒儲存的修改，確定要登出嗎？")) return;
-  sessionStorage.removeItem("bz-pw"); password = ""; dirty = false; $("pw").value = ""; showApp(false);
+  sessionStorage.removeItem("bz-pw"); password = ""; GRADE = ""; dirty = false; live(); $("pw").value = ""; showApp(false);
 };
 if (password && BZ.API) tryLogin(password);
 
@@ -294,7 +302,7 @@ function readRows(){
 function showDay(ds){
   $("day").value = ds;
   $("dayName").innerHTML = "星期" + weekday(ds) + (ds === BZ.todayStr() ? '<span class="chip">今天</span>' : "");
-  setRows(all.filter(e => e.date === ds));
+  setRows(mine().filter(e => e.date === ds));
   dirty = false; setMsg($("saveMsg"), "");
   renderUpcoming();
 }
@@ -314,10 +322,10 @@ $("addBtn").onclick = () => {
 };
 $("copyBtn").onclick = () => {
   const ds = $("day").value;
-  const dates = [...new Set(all.map(e => e.date).filter(d => d !== ds))].sort();
+  const dates = [...new Set(mine().map(e => e.date).filter(d => d !== ds))].sort();
   const src = dates.filter(d => d < ds).pop() || dates[0];
   if (!src){ setMsg($("saveMsg"), "目前還沒有其他天的考程可以沿用。", "err"); return; }
-  setRows(all.filter(e => e.date === src).map(e => ({ ...e, subject:"" })));
+  setRows(mine().filter(e => e.date === src).map(e => ({ ...e, subject:"" })));
   dirty = true; setMsg($("saveMsg"), `已帶入 ${src} 的節次與時間，請填上科目後按「儲存」。`);
 };
 $("rows").addEventListener("click", e => {
@@ -363,7 +371,7 @@ $("clearBtn").onclick = () => { if (confirm(`確定清空 ${$("day").value} 的�
 function renderUpcoming(){
   const today = BZ.todayStr(), sel = $("day").value;
   const by = {};
-  all.filter(e => e.date >= today).forEach(e => (by[e.date] = by[e.date] || []).push(e));
+  mine().filter(e => e.date >= today).forEach(e => (by[e.date] = by[e.date] || []).push(e));
   const dates = Object.keys(by).sort();
   $("upcoming").innerHTML = dates.length ? dates.map(d =>
     `<button type="button" data-d="${d}" class="${d === sel ? "sel" : ""}">
@@ -380,10 +388,12 @@ $("upcoming").addEventListener("click", e => {
 /* ---------- 看板：即時時間與今日狀態 ---------- */
 function live(){
   const t = BZ.tw(), sod = BZ.secOfDay(), today = BZ.todayStr();
-  const list = all.filter(e => e.date === today);
+  const list = (GRADE ? mine() : all).filter(e => e.date === today);
   const cur = list.find(e => sod >= BZ.toSec(e.start) && sod < BZ.toSec(e.end));
   const next = list.find(e => BZ.toSec(e.start) > sod);
+  const gradesToday = [...new Set(list.map(e => e.grade))].sort().map(g => BZ.GRADES[g]).join("、");
   const status = !BZ.API ? "尚未連上考程資料庫"
+    : !GRADE ? (list.length ? `今天有考試：<b>${gradesToday}</b>` : "今天沒有考試")
     : cur ? `正在考 <b>${esc(cur.subject)}</b>・到 ${cur.end}`
     : next ? `今天 ${list.length} 節考試・下一節 <b>${esc(next.subject)}</b> ${next.start}`
     : list.length ? "今天的考試都結束了" : "今天沒有考試";

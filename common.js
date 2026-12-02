@@ -33,10 +33,10 @@
 
   function normalize(list){
     return (Array.isArray(list) ? list : []).map(x => ({
-      date: String(x.date || "").slice(0,10), period: String(x.period || "").trim(),
+      date: String(x.date || "").slice(0,10), grade: String(x.grade || ""), period: String(x.period || "").trim(),
       subject: String(x.subject || "").trim(), start: String(x.start || "").slice(0,5), end: String(x.end || "").slice(0,5)
     })).filter(x => x.date && x.subject && toSec(x.start) < toSec(x.end))
-       .sort((a,b) => a.date.localeCompare(b.date) || toSec(a.start) - toSec(b.start));
+       .sort((a,b) => a.date.localeCompare(b.date) || a.grade.localeCompare(b.grade) || toSec(a.start) - toSec(b.start));
   }
 
   async function loadExams(){
@@ -76,5 +76,6 @@
     }
   }
 
-  window.BZ = { API, now, tw, pad, todayStr, secOfDay, toSec, syncTime, loadExams, post, normalize, countViews, store, qs };
+  const GRADES = { "7":"七年級", "8":"八年級", "9":"九年級" };
+  window.BZ = { GRADES, API, now, tw, pad, todayStr, secOfDay, toSec, syncTime, loadExams, post, normalize, countViews, store, qs };
 })();

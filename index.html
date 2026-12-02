@@ -65,10 +65,15 @@ footer a{color:inherit;text-decoration:none} footer a:hover{color:var(--fg)}
 #status{margin-right:1.2em}
 
 /* ---------- 工具列：滑鼠動才出現 ---------- */
-#tools{position:fixed;top:2vh;right:1.6vw;display:flex;gap:.6em;opacity:0;transition:opacity .4s;pointer-events:none}
+#tools{position:fixed;z-index:10;top:2vh;right:1.6vw;display:flex;gap:.6em;opacity:0;transition:opacity .4s;pointer-events:none}
 body.active #tools{opacity:1;pointer-events:auto}
 body:not(.active){cursor:none}
 #tools button{font:inherit;font-size:15px;padding:.5em 1em;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+#tools kbd{font:600 12px/1 ui-monospace,Consolas,monospace;padding:3px 6px;margin-left:.3em;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--bg);color:var(--sub);vertical-align:1px}
+#grades button.on kbd{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45);color:#fff}
+#grades{display:flex;padding:3px;border-radius:99px;border:1px solid var(--line);background:var(--card);margin-right:.4em}
+#grades button{border:0;background:none;padding:.4em .95em}
+#grades button.on{background:var(--accent);color:#fff;font-weight:700}
 
 .demo-tag{position:fixed;top:2vh;left:1.6vw;font-size:14px;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:.2em .8em;display:none}
 body.demo .demo-tag{display:block}
@@ -79,8 +84,9 @@ body.demo .demo-tag{display:block}
 <body>
 <span class="demo-tag">示範模式（假資料）</span>
 <div id="tools">
-  <button id="btnTheme" type="button">深色</button>
-  <button id="btnFull" type="button">全螢幕</button>
+  <div id="grades" role="group" aria-label="選擇年級"><button type="button" data-g="">一般 <kbd>0</kbd></button><button type="button" data-g="7">七年級 <kbd>7</kbd></button><button type="button" data-g="8">八年級 <kbd>8</kbd></button><button type="button" data-g="9">九年級 <kbd>9</kbd></button></div>
+  <button id="btnTheme" type="button"><span>深色</span> <kbd>D</kbd></button>
+  <button id="btnFull" type="button"><span>全螢幕</span> <kbd>F</kbd></button>
 </div>
 
 <main>
@@ -106,7 +112,7 @@ body.demo .demo-tag{display:block}
 <div id="plan"></div>
 
 <footer>
-  <span class="school">北政國中</span>
+  <span class="school" id="schoolLabel">北政國中</span>
   <span id="status"></span>
 </footer>
 
@@ -118,15 +124,30 @@ const WEEK = "日一二三四五六";
 let exams = [];
 const DEMO = BZ.qs.has("demo") || !!(window.CLOCK_CONFIG || {}).DEMO;
 
+/* 年級：一般＝只顯示時鐘；七／八／九年級＝顯示該年級的考程。網址 ?g=7 或在右上角切換（會記在這台電腦） */
+let GRADE = "";
+function setGrade(g){
+  GRADE = BZ.GRADES[g] ? g : "";
+  BZ.store("bz-clock-grade", GRADE);
+  document.querySelectorAll("#grades button").forEach(b => b.classList.toggle("on", b.dataset.g === GRADE));
+  $("schoolLabel").textContent = "北政國中" + (GRADE ? "　" + BZ.GRADES[GRADE] : "");
+  try {
+    const u = new URL(location.href);
+    if (GRADE) u.searchParams.set("g", GRADE); else u.searchParams.delete("g");
+    history.replaceState(null, "", u);
+  } catch(e){}
+  lastKey = ""; tick();
+}
+
 /* 示範資料：以現在時間為中心產生一天的考程 */
 function demoExams(){
   const s = Math.floor(secOfDay() / 60) * 60, t = x => `${pad(Math.floor(x/3600)%24)}:${pad(Math.floor(x/60)%60)}`;
-  const d = todayStr();
+  const d = todayStr(), g = GRADE;
   return BZ.normalize([
-    { date:d, period:"第一節", subject:"國文", start:t(s-7800), end:t(s-5100) },
-    { date:d, period:"第二節", subject:"數學", start:t(s-1260), end:t(s+1440) },
-    { date:d, period:"第三節", subject:"英語", start:t(s+2100), end:t(s+4800) },
-    { date:d, period:"第四節", subject:"自然", start:t(s+5400), end:t(s+8100) },
+    { date:d, grade:"demo", period:"第一節", subject:"國文", start:t(s-7800), end:t(s-5100) },
+    { date:d, grade:"demo", period:"第二節", subject:"數學", start:t(s-1260), end:t(s+1440) },
+    { date:d, grade:"demo", period:"第三節", subject:"英語", start:t(s+2100), end:t(s+4800) },
+    { date:d, grade:"demo", period:"第四節", subject:"自然", start:t(s+5400), end:t(s+8100) },
   ]);
 }
 
@@ -141,7 +162,7 @@ function tick(){
   const t = tw(), sod = secOfDay(), today = todayStr();
   const hhmm = `${pad(t.h)}:${pad(t.mi)}`, ss = pad(t.s);
 
-  const list = exams.filter(e => e.date === today);
+  const list = GRADE || DEMO ? exams.filter(e => e.date === today && (DEMO || e.grade === GRADE)) : [];
   const cur = list.find(e => sod >= toSec(e.start) && sod < toSec(e.end));
   const next = list.find(e => toSec(e.start) > sod);
   document.body.classList.toggle("has-exams", list.length > 0);
@@ -155,7 +176,7 @@ function tick(){
     const c = $("eRemainCard"); c.classList.toggle("danger", left <= 60); c.classList.toggle("warn", left > 60 && left <= 300);
     const key = cur.period + cur.subject + cur.start;
     if (key !== lastKey){
-      $("eTag").textContent = (cur.period ? cur.period + "・" : "") + "考試中";
+      $("eTag").textContent = (GRADE ? BZ.GRADES[GRADE] + "・" : "") + (cur.period ? cur.period + "・" : "") + "考試中";
       $("eSubject").textContent = cur.subject;
       $("eRangeT").textContent = `${cur.start} – ${cur.end}`;
       fitSubject();
@@ -205,15 +226,17 @@ let idle;
 function wake(){ document.body.classList.add("active"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.remove("active"), 3000); }
 ["mousemove","touchstart","keydown"].forEach(ev => addEventListener(ev, wake, { passive:true }));
 function toggleFull(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{}); }
-function setTheme(th){ document.documentElement.dataset.theme = th; $("btnTheme").textContent = th === "dark" ? "淺色" : "深色"; BZ.store("bz-clock-theme", th); }
+function setTheme(th){ document.documentElement.dataset.theme = th; $("btnTheme").firstElementChild.textContent = th === "dark" ? "淺色" : "深色"; BZ.store("bz-clock-theme", th); }
 $("btnFull").onclick = toggleFull;
+$("grades").addEventListener("click", e => { const b = e.target.closest("button[data-g]"); if (b) setGrade(b.dataset.g); });
 $("btnTheme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-document.addEventListener("fullscreenchange", () => $("btnFull").textContent = document.fullscreenElement ? "離開全螢幕" : "全螢幕");
-addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") toggleFull(); if (e.key === "d" || e.key === "D") $("btnTheme").click(); });
+document.addEventListener("fullscreenchange", () => $("btnFull").firstElementChild.textContent = document.fullscreenElement ? "離開全螢幕" : "全螢幕");
+addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") toggleFull(); if (e.key === "d" || e.key === "D") $("btnTheme").click(); if ("0789".includes(e.key) && e.key.length === 1) setGrade(e.key === "0" ? "" : e.key); });
 setTheme(BZ.qs.get("theme") || BZ.store("bz-clock-theme") || "light");
 
 /* 啟動 */
 (async () => {
+  setGrade(BZ.qs.has("g") ? BZ.qs.get("g") : (BZ.store("bz-clock-grade") || ""));
   loop();
   await Promise.all([BZ.syncTime(), refresh()]);
   tick();
