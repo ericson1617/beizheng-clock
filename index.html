@@ -107,7 +107,7 @@ body.demo .demo-tag{display:block}
 
 <footer>
   <span class="school">北政國中</span>
-  <div><span id="status"></span><span id="views" hidden>瀏覽 <b class="num" id="viewsN">0</b> 次・</span><a href="admin.html">老師後台</a></div>
+  <div><span id="status"></span><a href="admin.html">老師後台</a></div>
 </footer>
 
 
@@ -223,7 +223,7 @@ setTheme(BZ.qs.get("theme") || BZ.store("bz-clock-theme") || "light");
   // 每天凌晨 3 點自動重新整理，拿到網站最新版本
   const t = tw(); const toThree = ((27 - t.h) % 24 || 24) * 3600 - t.mi * 60 - t.s;
   setTimeout(() => location.reload(), toThree * 1000);
-  BZ.countViews(n => { $("viewsN").textContent = Number(n).toLocaleString("zh-TW"); $("views").hidden = false; });
+  BZ.countViews(() => {});   // 只計數，大屏上不顯示（數字看後台頁尾）
 })();
 </script>
 </body>
