@@ -64,29 +64,44 @@ footer .school{letter-spacing:.2em}
 footer a{color:inherit;text-decoration:none} footer a:hover{color:var(--fg)}
 #status{margin-right:1.2em}
 
-/* ---------- 工具列：滑鼠動才出現 ---------- */
-#tools{position:fixed;z-index:10;top:2vh;right:1.6vw;display:flex;gap:.6em;opacity:0;transition:opacity .4s;pointer-events:none}
-body.active #tools{opacity:1;pointer-events:auto}
+/* ---------- 設定小膠囊：滑鼠動才出現，滑過去（或點一下）向左展開 ---------- */
+#tools{position:fixed;z-index:10;top:2vh;right:1.6vw;display:flex;flex-direction:row-reverse;align-items:center;
+  padding:4px;border-radius:99px;border:1px solid var(--line);background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.08);
+  opacity:0;transition:opacity .4s;pointer-events:none;font-size:15px}
+body.active #tools,#tools.open{opacity:1;pointer-events:auto}
 body:not(.active){cursor:none}
-#tools button{font:inherit;font-size:15px;padding:.5em 1em;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-#tools kbd{font:600 12px/1 ui-monospace,Consolas,monospace;padding:3px 6px;margin-left:.3em;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--bg);color:var(--sub);vertical-align:1px}
-#grades button.on kbd{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45);color:#fff}
-#grades{display:flex;padding:3px;border-radius:99px;border:1px solid var(--line);background:var(--card);margin-right:.4em}
-#grades button{border:0;background:none;padding:.4em .95em}
+#dockBtn{display:flex;align-items:center;gap:.45em;border:0;background:none;color:var(--fg);font:inherit;padding:.45em .9em .45em .7em;border-radius:99px;cursor:pointer;white-space:nowrap}
+#dockBtn svg{width:18px;height:18px;transition:transform .4s}
+#tools:hover #dockBtn svg,#tools.open #dockBtn svg{transform:rotate(90deg)}
+#dockLabel{font-weight:600}
+.dock-panel{display:flex;align-items:center;gap:.35em;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .4s ease,opacity .25s ease,padding .4s}
+#tools:hover .dock-panel,#tools.open .dock-panel,#tools:focus-within .dock-panel{max-width:900px;opacity:1;padding-left:.2em}
+.dock-panel .sep{width:1px;height:22px;background:var(--line);margin:0 .3em;flex:none}
+.dock-panel button,.dock-panel a{font:inherit;padding:.45em .85em;border-radius:99px;border:0;background:none;color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.dock-panel button:hover,.dock-panel a:hover{background:var(--bg)}
+#grades{display:flex;gap:2px}
 #grades button.on{background:var(--accent);color:#fff;font-weight:700}
+#tools kbd{font:600 12px/1 ui-monospace,Consolas,monospace;padding:3px 6px;margin-left:.4em;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--bg);color:var(--sub)}
+#grades button.on kbd{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45);color:#fff}
 
 .demo-tag{position:fixed;top:2vh;left:1.6vw;font-size:14px;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:.2em .8em;display:none}
 body.demo .demo-tag{display:block}
 </style>
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=5"></script>
 </head>
 <body>
 <span class="demo-tag">示範模式（假資料）</span>
 <div id="tools">
-  <div id="grades" role="group" aria-label="選擇年級"><button type="button" data-g="">一般 <kbd>0</kbd></button><button type="button" data-g="7">七年級 <kbd>7</kbd></button><button type="button" data-g="8">八年級 <kbd>8</kbd></button><button type="button" data-g="9">九年級 <kbd>9</kbd></button></div>
-  <button id="btnTheme" type="button"><span>深色</span> <kbd>D</kbd></button>
-  <button id="btnFull" type="button"><span>全螢幕</span> <kbd>F</kbd></button>
+  <button id="dockBtn" type="button" aria-expanded="false" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span id="dockLabel">一般</span></button>
+  <div class="dock-panel">
+    <div id="grades" role="group" aria-label="選擇年級"><button type="button" data-g="">一般<kbd>0</kbd></button><button type="button" data-g="7">七年級<kbd>7</kbd></button><button type="button" data-g="8">八年級<kbd>8</kbd></button><button type="button" data-g="9">九年級<kbd>9</kbd></button></div>
+    <span class="sep"></span>
+    <button id="btnTheme" type="button"><span>深色</span><kbd>D</kbd></button>
+    <button id="btnFull" type="button"><span>全螢幕</span><kbd>F</kbd></button>
+    <span class="sep"></span>
+    <a id="btnAdmin" href="admin.html" target="_blank" rel="noopener">老師後台</a>
+  </div>
 </div>
 
 <main>
@@ -131,6 +146,7 @@ function setGrade(g){
   BZ.store("bz-clock-grade", GRADE);
   document.querySelectorAll("#grades button").forEach(b => b.classList.toggle("on", b.dataset.g === GRADE));
   $("schoolLabel").textContent = "北政國中" + (GRADE ? "　" + BZ.GRADES[GRADE] : "");
+  $("dockLabel").textContent = GRADE ? BZ.GRADES[GRADE] : "一般";
   try {
     const u = new URL(location.href);
     if (GRADE) u.searchParams.set("g", GRADE); else u.searchParams.delete("g");
@@ -223,7 +239,17 @@ async function refresh(){
 
 /* 工具列、全螢幕、深色 */
 let idle;
-function wake(){ document.body.classList.add("active"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.remove("active"), 3000); }
+function wake(){
+  document.body.classList.add("active"); clearTimeout(idle);
+  idle = setTimeout(function hide(){
+    if ($("tools").matches(":hover") || $("tools").classList.contains("open")){ idle = setTimeout(hide, 1000); return; }
+    document.body.classList.remove("active");
+  }, 3000);
+}
+/* 觸控大屏沒有「滑過去」：點小膠囊展開，點其他地方收起 */
+function setOpen(on){ $("tools").classList.toggle("open", on); $("dockBtn").setAttribute("aria-expanded", on); }
+$("dockBtn").onclick = e => { e.stopPropagation(); setOpen(!$("tools").classList.contains("open")); };
+document.addEventListener("click", e => { if (!$("tools").contains(e.target)) setOpen(false); });
 ["mousemove","touchstart","keydown"].forEach(ev => addEventListener(ev, wake, { passive:true }));
 function toggleFull(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{}); }
 function setTheme(th){ document.documentElement.dataset.theme = th; $("btnTheme").firstElementChild.textContent = th === "dark" ? "淺色" : "深色"; BZ.store("bz-clock-theme", th); }
