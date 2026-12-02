@@ -34,22 +34,20 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 #done{margin-top:5vh;font-size:min(3vw,6vh);color:var(--faint)}
 
 /* ---------- 考試中：同一個大時鐘，上方標科目與考試時間，下方倒數條 ---------- */
-#exam{display:none;flex-direction:column;align-items:center;margin-bottom:3vh}
+#exam{display:none;justify-content:center;margin-top:2.2vh}
 body.is-exam #exam{display:flex}
-body.is-exam #clock{font-size:min(15vw,34vh)}
+body.is-exam #clock{font-size:min(16.5vw,38vh)}
 body.is-exam #date{font-size:min(3.2vw,6vh);margin-top:1.2vh}
-#eSubject{font-size:min(7vw,14vh);font-weight:800;line-height:1.15;white-space:nowrap}
-#eTag{font-size:.42em;font-weight:500;color:var(--sub);margin-right:.5em;vertical-align:.25em}
-#eBarWrap{display:none;align-items:center;gap:1.4vw;width:min(80vw,150vh);margin-top:7vh}
+#eSubject{font-size:min(3.2vw,6.2vh);font-weight:700;line-height:1.3;white-space:nowrap}
+#eTag{font-weight:500;color:var(--sub);margin-right:.6em}
+#eBarWrap{display:none;align-items:center;gap:1.4vw;width:min(80vw,150vh);margin-top:5vh}
 body.is-exam #eBarWrap{display:flex}
 .etime{font-size:min(2.6vw,5vh);font-weight:600;color:var(--sub);white-space:nowrap}
 .track{position:relative;flex:1}
 .bar{height:1.3vh;background:var(--line);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width 1s linear}
-#eRemain{position:absolute;bottom:calc(100% + 1.2vh);left:0;transform:translateX(-50%);transition:left 1s linear;
-  font-size:min(2.1vw,4vh);color:var(--accent);font-weight:700;white-space:nowrap;padding:.15em .6em;border-radius:99px;background:var(--card);border:1.5px solid currentColor}
-#eBarWrap.warn .bar i{background:var(--warn)} #eBarWrap.warn #eRemain{color:var(--warn)}
-#eBarWrap.danger .bar i{background:var(--danger)} #eBarWrap.danger #eRemain{color:var(--danger)}
+#eBarWrap.warn .bar i{background:var(--warn)}
+#eBarWrap.danger .bar i{background:var(--danger)}
 body.is-exam #next,body.is-exam #done,body.is-exam #plan{display:none!important}
 
 /* ---------- 今日考程（只在考試日出現） ---------- */
@@ -107,12 +105,12 @@ body.demo .demo-tag{display:block}
 
 <main>
   <section id="normal" aria-live="polite">
+    <div id="clock" class="num">--:--<span class="sec">:--</span></div>
+    <div id="date">&nbsp;</div>
+    <div id="eBarWrap"><span class="etime num" id="eStart">--:--</span><div class="track"><div class="bar"><i id="eBar"></i></div></div><span class="etime num" id="eEnd">--:--</span></div>
     <div id="exam">
       <div id="eSubject"><span id="eTag"></span><span id="eSubjectT">—</span></div>
     </div>
-    <div id="clock" class="num">--:--<span class="sec">:--</span></div>
-    <div id="date">&nbsp;</div>
-    <div id="eBarWrap"><span class="etime num" id="eStart">--:--</span><div class="track"><div class="bar"><i id="eBar"></i></div><div id="eRemain" class="num"></div></div><span class="etime num" id="eEnd">--:--</span></div>
     <div id="next" hidden></div>
     <div id="done" hidden>今天的考試都結束了，辛苦了！</div>
   </section>
@@ -184,10 +182,8 @@ function tick(){
   $("date").textContent = `${t.y}年${t.m}月${t.d}日　星期${WEEK[t.w]}`;
   if (cur){
     const st = toSec(cur.start), en = toSec(cur.end), left = en - sod;
-    $("eRemain").textContent = "剩 " + fmtDur(left);
     const pct = Math.min(100, (sod - st) / (en - st) * 100);
     $("eBar").style.width = pct.toFixed(2) + "%";
-    $("eRemain").style.left = Math.min(92, Math.max(8, pct)).toFixed(2) + "%";   // 標籤跟著進度前端走，兩端留一點邊
     const w = $("eBarWrap"); w.classList.toggle("danger", left <= 60); w.classList.toggle("warn", left > 60 && left <= 300);
     const key = cur.period + cur.subject + cur.start;
     if (key !== lastKey){
