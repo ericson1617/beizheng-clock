@@ -3,51 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>考試時鐘後台</title>
+<title>北政國中考試時鐘後台</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="assets/favicon.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--fg:#17191c;--sub:#5f6670;--line:#dfe2e7;--accent:#1f5fbf;--accent-ink:#fff;--danger:#c62828;--ok:#2e7d32;--warn:#a86400}
-@media (prefers-color-scheme: dark){:root{--bg:#0f1115;--card:#171a20;--fg:#eceef1;--sub:#a3a9b3;--line:#2b3038;--accent:#6ea8ff;--accent-ink:#0b1220;--danger:#ff7676;--ok:#7bd88f;--warn:#ffb74d}}
+/* 版面：上方深綠「黑板」標頭帶出即時時間與今日狀態，下方白卡片編輯考程 */
+:root{
+  --bg:#f2f4f1; --card:#ffffff; --fg:#18201c; --sub:#5c6862; --line:#dbe1dc; --field:#f7f9f7;
+  --board:#1f4d3f; --board-ink:#eef6f1; --board-sub:#a9c7b9;
+  --accent:#23634e; --accent-ink:#ffffff; --accent-soft:#e3efe8;
+  --danger:#b3261e; --ok:#23634e; --warn:#9a5b00;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1412; --card:#161d1a; --fg:#e8eeea; --sub:#9fb0a7; --line:#29332e; --field:#111815;
+  --board:#173a30; --board-ink:#eef6f1; --board-sub:#9cc0af;
+  --accent:#6fcf9f; --accent-ink:#0c1a14; --accent-soft:#1d3229;
+  --danger:#ff8a80; --ok:#6fcf9f; --warn:#ffb74d; color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
-.wrap{max-width:860px;margin:0 auto;padding:16px}
-.banner{display:block;width:100%;height:auto;border-radius:14px}
-header.top{display:flex;align-items:center;gap:12px;margin:16px 0 8px}
-header.top img{width:52px;height:52px;border-radius:50%;object-fit:cover}
-header.top h1{font-size:22px;margin:0;line-height:1.2}
-header.top small{color:var(--sub)}
-header.top a{margin-left:auto;color:var(--accent);text-decoration:none;white-space:nowrap}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
-.card h2{font-size:18px;margin:0 0 12px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+a{color:var(--accent)}
+
+/* 黑板標頭 */
+.board{background:var(--board);color:var(--board-ink);padding:22px 0 26px;
+  background-image:radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.07),transparent 55%)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.brand b{font-size:19px;letter-spacing:.04em;display:block;line-height:1.2}
+.brand small{color:var(--board-sub);font-size:13px;letter-spacing:.12em}
+.brand a{margin-left:auto;color:var(--board-ink);text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:99px;white-space:nowrap}
+.brand a:hover{background:rgba(255,255,255,.1)}
+.live{display:flex;align-items:flex-end;gap:18px 28px;flex-wrap:wrap;margin-top:22px}
+.live .t{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.live .d{color:var(--board-sub);font-size:15px;margin-bottom:6px}
+.live .st{margin-left:auto;margin-bottom:4px;font-size:15px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.1)}
+.live .st b{color:#ffe08a;font-weight:600}
+
+main{margin-top:-14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:17px;margin:0 0 4px}
+.card .lead{color:var(--sub);font-size:14px;margin:0 0 16px}
 label{font-size:14px;color:var(--sub)}
-input,button,select{font:inherit}
-input[type=password],input[type=text],input[type=date],input[type=time]{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);min-width:0}
-button{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+input,button{font:inherit}
+input[type=password],input[type=text],input[type=date],input[type=time]{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--fg);min-width:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-button.danger{color:var(--danger)}
+button.ghost{background:none;border-color:transparent;color:var(--danger)}
+button.ghost:hover{border-color:var(--danger)}
 button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.msg{margin-top:10px;font-size:15px;min-height:1.4em}
+.msg{margin-top:12px;font-size:15px;min-height:1.4em}
 .msg.err{color:var(--danger)} .msg.ok{color:var(--ok)}
-table{width:100%;border-collapse:collapse;margin-top:8px}
+
+/* 登入 */
+.login{max-width:440px;margin:0 auto 16px}
+.login form{display:flex;gap:10px}
+.login input{flex:1}
+
+/* 編輯表 */
+.dayline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.dayline .wk{font-weight:600}
+.dayline .today{font-size:13px;color:var(--accent);background:var(--accent-soft);padding:2px 10px;border-radius:99px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
 th{text-align:left;font-size:13px;color:var(--sub);font-weight:500;padding:4px 6px}
-td{padding:4px 6px;vertical-align:middle}
+td{padding:5px 6px;vertical-align:middle}
 td input{width:100%}
-td.x{width:44px} td.x button{padding:6px 10px}
-.empty{color:var(--sub);padding:14px 0}
-.upcoming{display:flex;flex-direction:column;gap:6px}
-.upcoming button{text-align:left;display:flex;justify-content:space-between;gap:12px}
-.upcoming button.sel{border-color:var(--accent)}
+td.x{width:48px} td.x button{padding:8px 11px}
+.empty{color:var(--sub);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
+.actions{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.hint{color:var(--sub);font-size:14px;margin:10px 0 0}
+
+/* 已排定 */
+.upcoming{display:flex;flex-direction:column;gap:8px}
+.upcoming button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px}
+.upcoming button.sel{border-color:var(--accent);background:var(--accent-soft)}
 .upcoming .sub{color:var(--sub);font-size:14px}
-.notice{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
-.hint{color:var(--sub);font-size:14px;margin:8px 0 0}
-footer{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:14px;margin:26px 0 10px}
-footer img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+
+.notice{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.notice h2{color:var(--warn)}
+footer{color:var(--sub);font-size:13px;text-align:center;padding:10px 0 28px}
+
 @media (max-width:620px){
+  .live .t{font-size:44px} .live .st{margin-left:0}
   thead{display:none}
   table,tbody,tr,td{display:block;width:100%}
-  tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
   td{padding:0} td.x{width:auto;grid-column:2;justify-self:end}
   td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--sub)}
 }
@@ -56,22 +99,31 @@ footer img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 <script src="common.js"></script>
 </head>
 <body>
-<div class="wrap">
-  <img class="banner" src="assets/banner.jpg" alt="軟Q的阿光" width="1672" height="371">
-  <header class="top">
-    <img src="assets/avatar.jpg" alt="">
-    <div><h1>北政國中考試時鐘・老師後台</h1><small>by 軟Q的阿光</small></div>
-    <a href="./">回到時鐘 →</a>
-  </header>
+<header class="board">
+  <div class="wrap">
+    <div class="brand">
+      <img src="assets/favicon.svg" alt="">
+      <div><b>北政國中考試時鐘</b><small>老師後台</small></div>
+      <a href="./">查看時鐘 →</a>
+    </div>
+    <div class="live">
+      <div class="t num" id="liveT">--:--</div>
+      <div class="d" id="liveD"></div>
+      <div class="st" id="liveS">讀取考程中…</div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
 
   <div class="card notice" id="setup" hidden>
     <h2>還沒連上考程資料庫</h2>
     <p style="margin:0">時鐘網站已經可以用，但要先把 Google 試算表接上，老師輸入的考程才會同步到各班大屏。設定方式寫在網站資料夾的 README 裡；設定好前，可以先看 <a href="./?demo=1">示範畫面</a>。</p>
   </div>
 
-  <div class="card" id="loginCard">
-    <h2>登入</h2>
-    <form class="row" id="loginForm">
+  <div class="card login" id="loginCard">
+    <h2>老師登入</h2>
+    <p class="lead">輸入後台密碼，就能新增或修改各天的考程。</p>
+    <form id="loginForm">
       <input type="password" id="pw" placeholder="後台密碼" autocomplete="current-password" required>
       <button class="primary" id="loginBtn">登入</button>
     </form>
@@ -80,26 +132,27 @@ footer img{width:34px;height:34px;border-radius:50%;object-fit:cover}
 
   <div id="editor" hidden>
     <div class="card">
-      <h2>編輯某一天的考程</h2>
-      <div class="row">
+      <h2>編輯考程</h2>
+      <p class="lead">選一天，填上每一節的科目與時間，按「儲存」後各班大屏會自動更新。</p>
+      <div class="dayline">
         <label for="day">日期</label>
         <input type="date" id="day">
-        <span id="dayName" class="hint" style="margin:0"></span>
+        <span id="dayName" class="wk"></span>
       </div>
       <table>
         <thead><tr><th style="width:18%">節次</th><th>科目</th><th style="width:20%">開始</th><th style="width:20%">結束</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="empty" id="noRows">這一天沒有考試，按「新增一節」開始輸入。</div>
-      <div class="row" style="margin-top:10px">
+      <div class="row actions">
         <button id="addBtn" type="button">＋ 新增一節</button>
         <button id="copyBtn" type="button" title="把最近一次考試的節次與時間帶進來，只要再填科目">沿用上次的時間表</button>
         <span style="flex:1"></span>
-        <button class="danger" id="clearBtn" type="button">清空這一天</button>
+        <button class="ghost" id="clearBtn" type="button">清空這一天</button>
         <button class="primary" id="saveBtn" type="button">儲存</button>
       </div>
       <div class="msg" id="saveMsg"></div>
-      <p class="hint">儲存後，各班大屏最慢 3～4 分鐘內會更新。科目可以寫「數學」，也可以寫「數學（含答案卡）」。</p>
+      <p class="hint">各班大屏最慢 3～4 分鐘內會更新。科目可以寫「數學」，也可以寫「數學（含答案卡）」。</p>
     </div>
 
     <div class="card">
@@ -108,8 +161,8 @@ footer img{width:34px;height:34px;border-radius:50%;object-fit:cover}
     </div>
   </div>
 
-  <footer><img src="assets/avatar.jpg" alt=""><span>軟Q的阿光 製作<span id="views" hidden>・已經有 <b id="viewsN">0</b> 次瀏覽</span></span></footer>
-</div>
+</main>
+<footer>北政國中考試時鐘<span id="views" hidden>・已經有 <b id="viewsN">0</b> 次瀏覽</span></footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -155,7 +208,7 @@ function rowHtml(e){
     <td data-l="科目"><input type="text" class="s" value="${v(e.subject)}" placeholder="例：數學" maxlength="30"></td>
     <td data-l="開始"><input type="time" class="a" value="${v(e.start)}"></td>
     <td data-l="結束"><input type="time" class="b" value="${v(e.end)}"></td>
-    <td class="x"><button type="button" class="danger" title="刪除這一節">✕</button></td></tr>`;
+    <td class="x"><button type="button" class="ghost" title="刪除這一節">✕</button></td></tr>`;
 }
 function setRows(list){
   $("rows").innerHTML = list.map(rowHtml).join("");
@@ -169,7 +222,7 @@ function readRows(){
 }
 function showDay(ds){
   $("day").value = ds;
-  $("dayName").textContent = "星期" + weekday(ds) + (ds === BZ.todayStr() ? "（今天）" : "");
+  $("dayName").innerHTML = "星期" + weekday(ds) + (ds === BZ.todayStr() ? ' <span class="today">今天</span>' : "");
   setRows(all.filter(e => e.date === ds));
   dirty = false; setMsg($("saveMsg"), "");
   renderUpcoming();
@@ -250,6 +303,24 @@ $("upcoming").addEventListener("click", e => {
   if (dirty && !confirm("這一天還沒儲存，確定要換日期嗎？")) return;
   showDay(b.dataset.d); scrollTo({ top: 0, behavior: "smooth" });
 });
+
+/* 標頭：即時時間與今日狀態 */
+function live(){
+  const t = BZ.tw(), sod = BZ.secOfDay(), today = BZ.todayStr();
+  $("liveT").textContent = `${BZ.pad(t.h)}:${BZ.pad(t.mi)}`;
+  $("liveD").textContent = `${t.y} 年 ${t.m} 月 ${t.d} 日・星期${WEEK[t.w]}`;
+  const list = all.filter(e => e.date === today);
+  const cur = list.find(e => sod >= BZ.toSec(e.start) && sod < BZ.toSec(e.end));
+  const next = list.find(e => BZ.toSec(e.start) > sod);
+  const esc = x => String(x).replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[c]));
+  $("liveS").innerHTML = !BZ.API ? "尚未連上考程資料庫"
+    : cur ? `正在考：<b>${esc(cur.subject)}</b>（到 ${cur.end}）`
+    : next ? `今天 ${list.length} 節考試・下一節 <b>${esc(next.subject)}</b> ${next.start}`
+    : list.length ? "今天的考試都結束了" : "今天沒有考試";
+}
+setInterval(live, 1000);
+BZ.loadExams().then(r => { if (!all.length) all = r.exams; live(); });
+live();
 
 $("day").value = BZ.todayStr();
 BZ.countViews(n => { $("viewsN").textContent = Number(n).toLocaleString("zh-TW"); $("views").hidden = false; });

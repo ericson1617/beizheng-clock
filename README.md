@@ -6,7 +6,6 @@
 - 老師後台：https://ericson1617.github.io/beizheng-clock/admin.html
 - 示範畫面（假資料）：https://ericson1617.github.io/beizheng-clock/?demo=1
 
-製作：軟Q的阿光
 
 ## 大屏使用方式
 打開時鐘網址，按 **F**（或滑鼠移動後右上角「全螢幕」）進入全螢幕；按 **D** 切換深色。滑鼠不動 3 秒後游標與按鈕會自動隱藏。
