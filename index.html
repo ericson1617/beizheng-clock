@@ -178,7 +178,9 @@ function tick(){
   const t = tw(), sod = secOfDay(), today = todayStr();
   const hhmm = `${pad(t.h)}:${pad(t.mi)}`, ss = pad(t.s);
 
-  const list = GRADE || DEMO ? exams.filter(e => e.date === today && (DEMO || e.grade === GRADE)) : [];
+  let list = GRADE || DEMO ? exams.filter(e => e.date === today && (DEMO || e.grade === GRADE)) : [];
+  // 最後一節結束 1 分鐘後，就回到平常的時鐘畫面（不再顯示考程與「考試都結束了」）
+  if (list.length && sod >= Math.max(...list.map(e => toSec(e.end))) + 60) list = [];
   const cur = list.find(e => sod >= toSec(e.start) && sod < toSec(e.end));
   const next = list.find(e => toSec(e.start) > sod);
   document.body.classList.toggle("has-exams", list.length > 0);
