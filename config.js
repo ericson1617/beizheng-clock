@@ -3,5 +3,5 @@
    留空的話，前台就只是一般時鐘（不會顯示考試）。 */
 window.CLOCK_CONFIG = {
   SCHOOL: "北政國中",
-  API_URL: ""
+  API_URL: "https://script.google.com/macros/s/AKfycbwQ007jyjhbA7OfwxVWDuYRQ2yru0LljgJop-_ZqhiNC1cxRE4HxM5vfzp46eX_d3xz6g/exec"
 };
